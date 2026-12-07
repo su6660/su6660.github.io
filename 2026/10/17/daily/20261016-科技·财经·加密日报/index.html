@@ -159,21 +159,25 @@
 (function(){
   function hideOldDaily(){
     if(location.pathname!=='/'&&!location.pathname.match(/\/page\/\d+\/?$/))return;
-    var items=document.querySelectorAll('#recent-posts .recent-post-item');
+    var items=Array.prototype.slice.call(document.querySelectorAll('#recent-posts .recent-post-item'));
     if(!items.length)return;
-    var today=new Date();
-    var y=new Date(today);
-    y.setDate(y.getDate()-1);
-    function fmt(d){return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2);}
-    var yd=fmt(y);
+    // 找出所有日报卡片，按 URL 日期倒序排序，只保留第一篇
+    var dailyItems=[];
     items.forEach(function(it){
       var a=it.querySelector('a[href*="/daily/"]');
       if(!a)return;
       var href=a.getAttribute('href');
-      var m=href.match(/\/(\d{4}\/\d{2}\/\d{2})\/daily\//);
+      var m=href.match(/\/(\d{4})\/(\d{2})\/(\d{2})\/daily\//);
       if(!m)return;
-      if(m[1]!==yd){it.style.display='none';}
+      it._dateKey=m[1]+m[2]+m[3];
+      dailyItems.push(it);
     });
+    if(dailyItems.length<=1)return;
+    dailyItems.sort(function(a,b){return a._dateKey<b._dateKey?1:-1;});
+    // 最新一篇保留，其余隐藏
+    for(var i=1;i<dailyItems.length;i++){
+      dailyItems[i].style.display='none';
+    }
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',hideOldDaily);}else{hideOldDaily();}
   document.addEventListener('pjax:complete',hideOldDaily);
